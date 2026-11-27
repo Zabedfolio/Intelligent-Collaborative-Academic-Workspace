@@ -1,8 +1,8 @@
 import './globals.css';
 
 export const metadata = {
-  title: 'Intelligent Collaborative Academic Workspace',
-  description: 'Academic Workspace App Setup'
+  title: 'Course Resources | Intelligent Collaborative Academic Workspace',
+  description: 'Upload, organize, and track course revision materials.'
 };
 
 export default function RootLayout({ children }) {
