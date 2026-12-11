@@ -1,0 +1,55 @@
+$ npm test
+
+> lab10-whitebox@1.0.0 test
+> jest
+
+PASS ./checkGrade.test.js
+  checkGrade - White-Box Testing (Independent Paths)
+    ✓ P1: returns 'Invalid Score' when score is not a number (typeof fails) (1 ms)
+    ✓ P2: returns 'Invalid Score' when score is less than 0 (1 ms)
+    ✓ P3: returns 'Invalid Score' when score is greater than 100
+    ✓ P4: returns 'A' when score is 85
+    ✓ P5: returns 'B' when score is 70
+    ✓ P6: returns 'C' when score is 50
+    ✓ P7: returns 'F' when score is 20
+  checkGrade - Boundary Value Tests
+    ✓ boundary: 0 returns 'F' (1 ms)
+    ✓ boundary: 40 returns 'C'
+    ✓ boundary: 60 returns 'B'
+    ✓ boundary: 80 returns 'A'
+    ✓ boundary: 100 returns 'A'
+
+Test Suites: 1 passed, 1 total
+Tests:       12 passed, 12 total
+Snapshots:   0 total
+Time:        0.258 s
+Ran all test suites.
+
+$ npx jest --coverage
+PASS ./checkGrade.test.js
+  checkGrade - White-Box Testing (Independent Paths)
+    ✓ P1: returns 'Invalid Score' when score is not a number (typeof fails) (1 ms)
+    ✓ P2: returns 'Invalid Score' when score is less than 0 (1 ms)
+    ✓ P3: returns 'Invalid Score' when score is greater than 100
+    ✓ P4: returns 'A' when score is 85
+    ✓ P5: returns 'B' when score is 70
+    ✓ P6: returns 'C' when score is 50
+    ✓ P7: returns 'F' when score is 20
+  checkGrade - Boundary Value Tests
+    ✓ boundary: 0 returns 'F' (1 ms)
+    ✓ boundary: 40 returns 'C'
+    ✓ boundary: 60 returns 'B'
+    ✓ boundary: 80 returns 'A'
+    ✓ boundary: 100 returns 'A'
+
+---------------|---------|----------|---------|---------|-------------------
+File           | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+---------------|---------|----------|---------|---------|-------------------
+All files      |     100 |      100 |     100 |     100 |                   
+ checkGrade.js |     100 |      100 |     100 |     100 |                   
+---------------|---------|----------|---------|---------|-------------------
+Test Suites: 1 passed, 1 total
+Tests:       12 passed, 12 total
+Snapshots:   0 total
+Time:        0.21 s, estimated 1 s
+Ran all test suites.
