@@ -5,7 +5,7 @@ import { Bot, Sparkles, User } from 'lucide-react';
 import CitationBadge from './CitationBadge';
 import ConfidenceMeter from './ConfidenceMeter';
 
-function renderInlineFormatting(text, citations = []) {
+function renderInlineFormatting(text, citations = [], onSelectCitation) {
   // Split on inline citations [doc: X, page: Y], inline code `...`, bold **...**, and inline math $...$
   const tokenRegex =
     /(\[doc:\s*[^,\]]+,\s*page:\s*\d+\]|`[^`]+`|\*\*[^*]+\*\*|\$[^$]+\$)/g;
@@ -25,7 +25,7 @@ function renderInlineFormatting(text, citations = []) {
             (c.resourceTitle || '').toLowerCase().includes(resourceTitle.toLowerCase())
         ) || { resourceTitle, pageNo, snippet: '' };
 
-      return <CitationBadge key={`cit-${idx}`} citation={matched} />;
+      return <CitationBadge key={`cit-${idx}`} citation={matched} onSelect={onSelectCitation} />;
     }
 
     if (part.startsWith('`') && part.endsWith('`')) {
@@ -62,7 +62,7 @@ function renderInlineFormatting(text, citations = []) {
   });
 }
 
-function renderMarkdownBlocks(content, citations = []) {
+function renderMarkdownBlocks(content, citations = [], onSelectCitation) {
   const blocks = String(content || '').split(/(```[\s\S]*?```|\$\$[\s\S]*?\$\$)/g);
 
   return blocks.map((block, index) => {
@@ -109,7 +109,7 @@ function renderMarkdownBlocks(content, citations = []) {
         if (trimmed.startsWith('### ')) {
           return (
             <h4 key={`h3-${index}-${lineIdx}`} className="mt-3 mb-1 text-sm font-bold text-slate-900">
-              {renderInlineFormatting(trimmed.slice(4), citations)}
+              {renderInlineFormatting(trimmed.slice(4), citations, onSelectCitation)}
             </h4>
           );
         }
@@ -118,21 +118,21 @@ function renderMarkdownBlocks(content, citations = []) {
           return (
             <div key={`li-${index}-${lineIdx}`} className="ml-2 flex items-start gap-2 text-sm leading-relaxed">
               <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-500" />
-              <span>{renderInlineFormatting(trimmed.slice(2), citations)}</span>
+              <span>{renderInlineFormatting(trimmed.slice(2), citations, onSelectCitation)}</span>
             </div>
           );
         }
 
         return (
           <p key={`p-${index}-${lineIdx}`} className="text-sm leading-relaxed">
-            {renderInlineFormatting(line, citations)}
+            {renderInlineFormatting(line, citations, onSelectCitation)}
           </p>
         );
       });
   });
 }
 
-export default function ChatStreamMessage({ message }) {
+export default function ChatStreamMessage({ message, onSelectCitation }) {
   const isUser = message?.role === 'user';
   const citations = message?.citations || [];
 
@@ -172,7 +172,7 @@ export default function ChatStreamMessage({ message }) {
           <p className="whitespace-pre-wrap text-sm leading-relaxed">{message.content}</p>
         ) : (
           <div className="space-y-1.5">
-            {renderMarkdownBlocks(message.content, citations)}
+            {renderMarkdownBlocks(message.content, citations, onSelectCitation)}
           </div>
         )}
 
@@ -182,7 +182,11 @@ export default function ChatStreamMessage({ message }) {
               Sources:
             </span>
             {citations.map((citation, idx) => (
-              <CitationBadge key={`${citation.resourceId || idx}-${citation.pageNo}`} citation={citation} />
+              <CitationBadge
+                key={`${citation.resourceId || idx}-${citation.pageNo}`}
+                citation={citation}
+                onSelect={onSelectCitation}
+              />
             ))}
           </div>
         )}

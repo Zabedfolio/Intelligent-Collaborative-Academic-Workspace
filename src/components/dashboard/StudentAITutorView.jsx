@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import dynamic from 'next/dynamic';
 import {
   Bot,
   Sparkles,
@@ -21,7 +22,13 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
+const IntegratedDocViewerModal = dynamic(
+  () => import('../viewer/IntegratedDocViewerModal'),
+  { ssr: false }
+);
+
 export default function StudentAITutorView({ user }) {
+  const [viewerCitation, setViewerCitation] = useState(null);
   const lastScope = user?.lastScope || {
     courseId: 'cs401',
     courseName: 'Advanced Machine Learning & Neural Networks',
@@ -305,6 +312,23 @@ export default function StudentAITutorView({ user }) {
                 <div className="p-3 rounded-2xl bg-brand-50/60 border border-brand/20 text-brand text-[11px] leading-relaxed">
                   <strong>Slide Text Excerpt:</strong> &ldquo;Normalization estimates mini-batch statistics. Sample variance spikes when mini-batch size N &lt; 8, degrading gradient stability.&rdquo;
                 </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const match = String(inspectedSlide.slide || '').match(/(\d+)/);
+                    setViewerCitation({
+                      resourceId: 'sample-lecture',
+                      resourceTitle: inspectedSlide.source || 'Course Lecture Material',
+                      pageNo: match ? Number(match[1]) : 1,
+                      snippet: 'Normalization estimates mini-batch statistics. Sample variance spikes when mini-batch size N < 8, degrading gradient stability.'
+                    });
+                  }}
+                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand px-3 py-2 text-xs font-bold text-white transition hover:bg-brand-hover whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>Open Cited Slide in Viewer</span>
+                </button>
               </div>
             ) : (
               <div className="p-6 text-center text-xs text-slate-400">
@@ -335,6 +359,11 @@ export default function StudentAITutorView({ user }) {
 
       </div>
 
+      <IntegratedDocViewerModal
+        isOpen={Boolean(viewerCitation)}
+        onClose={() => setViewerCitation(null)}
+        citation={viewerCitation}
+      />
     </div>
   );
 }
