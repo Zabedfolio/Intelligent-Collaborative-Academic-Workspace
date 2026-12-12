@@ -1,10 +1,18 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { Bot, LoaderCircle, Send, Sparkles } from 'lucide-react';
 import { useAcademicScope } from '../../hooks/useAcademicScope';
 import ChatStreamMessage from '../../components/tutor/ChatStreamMessage';
 import EmptyCourseAlert from '../../components/tutor/EmptyCourseAlert';
+import QuotaProgressBar from '../../components/tutor/QuotaProgressBar';
+import RateLimitAlert from '../../components/common/RateLimitAlert';
+
+const IntegratedDocViewerModal = dynamic(
+  () => import('../../components/viewer/IntegratedDocViewerModal'),
+  { ssr: false }
+);
 
 const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1').replace(/\/+$/, '');
 
@@ -16,7 +24,25 @@ export default function TutorPage() {
   const [emptyCourse, setEmptyCourse] = useState(false);
   const [sessionId, setSessionId] = useState(null);
   const [error, setError] = useState('');
+  const [selectedCitation, setSelectedCitation] = useState(null);
+  const [quota, setQuota] = useState({ used: 0, limit: 100, remaining: 100, resetAt: null });
+  const [rateLimitInfo, setRateLimitInfo] = useState(null);
   const bottomRef = useRef(null);
+
+  useEffect(() => {
+    async function loadQuota() {
+      try {
+        const res = await fetch(`${API_BASE_URL}/users/quota-status`, { credentials: 'include' });
+        const payload = await res.json();
+        if (res.ok && payload?.data) {
+          setQuota(payload.data);
+        }
+      } catch {
+        // Keep default fallback quota display
+      }
+    }
+    loadQuota();
+  }, []);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -69,6 +95,14 @@ export default function TutorPage() {
 
       if (!response.ok) {
         const errPayload = await response.json().catch(() => ({}));
+        if (response.status === 429) {
+          setRateLimitInfo(errPayload);
+          if (errPayload.quota) {
+            setQuota((prev) => ({ ...prev, ...errPayload.quota, resetAt: errPayload.resetAt || prev.resetAt }));
+          }
+          setMessages((prev) => prev.filter((m) => m.id !== assistantId));
+          return;
+        }
         throw new Error(errPayload?.error || `Tutor request failed (${response.status})`);
       }
 
@@ -99,6 +133,9 @@ export default function TutorPage() {
 
             if (currentEvent === 'meta') {
               if (payload.emptyCourse) setEmptyCourse(true);
+              if (payload.quota) {
+                setQuota((prev) => ({ ...prev, ...payload.quota }));
+              }
               setMessages((prev) =>
                 prev.map((m) =>
                   m.id === assistantId
@@ -178,6 +215,20 @@ export default function TutorPage() {
         </div>
       )}
 
+      <div className="mb-4 space-y-3">
+        <QuotaProgressBar
+          used={quota.used}
+          limit={quota.limit}
+          remaining={quota.remaining}
+          resetAt={quota.resetAt}
+        />
+        <RateLimitAlert
+          rateLimitInfo={rateLimitInfo}
+          onResetReached={() => setRateLimitInfo(null)}
+          onDismiss={() => setRateLimitInfo(null)}
+        />
+      </div>
+
       <section className="flex-1 space-y-4 overflow-y-auto rounded-2xl border border-slate-200/80 bg-slate-50/60 p-5">
         {messages.length === 0 ? (
           <div className="flex h-64 flex-col items-center justify-center text-center">
@@ -193,7 +244,13 @@ export default function TutorPage() {
             </p>
           </div>
         ) : (
-          messages.map((msg) => <ChatStreamMessage key={msg.id} message={msg} />)
+          messages.map((msg) => (
+            <ChatStreamMessage
+              key={msg.id}
+              message={msg}
+              onSelectCitation={(citation) => setSelectedCitation(citation)}
+            />
+          ))
         )}
         <div ref={bottomRef} />
       </section>
@@ -222,6 +279,12 @@ export default function TutorPage() {
           <span>{streaming ? 'Streaming...' : 'Ask Tutor'}</span>
         </button>
       </form>
+
+      <IntegratedDocViewerModal
+        isOpen={Boolean(selectedCitation)}
+        onClose={() => setSelectedCitation(null)}
+        citation={selectedCitation}
+      />
     </main>
   );
 }
