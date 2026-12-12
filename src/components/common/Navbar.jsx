@@ -6,6 +6,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import { useAuthStore } from '../../store/useAuthStore';
 import ProfileDropdown from './ProfileDropdown';
 import GlobalSearchModal from './GlobalSearchModal';
+import StudyScopeSelector from '../scope/StudyScopeSelector';
 import { Menu, X } from 'lucide-react';
 
 export default function Navbar() {
@@ -200,6 +201,11 @@ export default function Navbar() {
           </div>
         </div>
       </div>
+
+      {/* Persistent Student Study Scope Bar */}
+      {isUserLoggedIn && user?.role === 'student' && (
+        <StudyScopeSelector enabled={true} />
+      )}
 
       {/* ========================================================= */}
       {/* MOBILE RESPONSIVE DRAWER (Text only, no icons/emoji)      */}
